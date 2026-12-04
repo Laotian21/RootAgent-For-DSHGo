@@ -125,6 +125,12 @@ DSH 需要在命令运行期间**取消**它（control 管道），也要拿到*
 
 ---
 
+## 7. 生命周期：别让残留会话占住管道
+
+- dshsb-client 与 dshsb-exec 都设了 PR_SET_PDEATHSIG(SIGKILL)：父进程（runner / 守护进程 handler）被杀时跟着退出，不会变成孤儿继续握着 DSH 的 stdout/stderr 管道。
+- 守护进程发现对端断开（HUP/EOF）会 kill 整个进程组；「执行」还会按进程组清理历史残留。
+- 早期版本没有这层保护：上层 kill 掉 runner 后 client 仍在，守护进程看不到断开，命令继续跑，DSH 等不到管道 EOF —— 表现就是「命令超时、点执行也清不掉」。
+
 ## 7. 已知坑
 
 1. **任何在 root 侧做挂载的实验，第一行必须是 `mount --make-rprivate /`**，否则挂载会泄漏到宿主的

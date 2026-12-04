@@ -30,7 +30,7 @@
 #include <unistd.h>
 
 #define APP_NAME "root-agent"
-#define APP_VERSION "1.3.0"
+#define APP_VERSION "1.3.1"
 #define MAX_HEADER 8192
 #define MAX_BODY 16384
 #define MAX_CMD 8192

@@ -15,6 +15,22 @@ mkdir -p "$DATA" 2>/dev/null
 # 解压不保留权限位时 dshsb-exec 会变 0644，沙箱全部 Permission denied
 for f in "$MODDIR"/bin/*; do [ -f "$f" ] && chmod 755 "$f" 2>/dev/null; done
 
+# 清掉上次会话的残留：父进程被 kill 后 dshsb-client / dshsb-exec 可能还挂着，
+# 它们占着 DSH 的 stdout/stderr 管道，表现就是「命令一直超时、点执行也清不掉」。
+# dshsb-exec 跑在 setsid 出来的进程组里，按组杀才能连它下面的 sh/sleep 一起清掉。
+SELF=$(awk '{print $5}' /proc/$$/stat 2>/dev/null)
+for p in /proc/[0-9]*; do
+  c=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null) || continue
+  case "$c" in
+    *dshsb-exec*|*/usr/local/bin/dshsb-client*)
+      g=$(awk '{print $5}' "$p/stat" 2>/dev/null)
+      if [ -n "$g" ] && [ "$g" -gt 1 ] 2>/dev/null && [ "$g" != "$SELF" ]; then
+        kill -9 "-$g" 2>/dev/null
+      fi
+      ;;
+  esac
+done 2>/dev/null
+
 # 旧看门狗会用自己缓存的参数重启守护进程，必须先停掉
 stop_watchdog() {
   W=$(cat "$LOCK/pid" 2>/dev/null)

@@ -176,6 +176,9 @@ static int run_child(const char *root, const char *chdir_to, const char *proc_mn
 
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) die("no-new-privs");
 
+    /* 与父进程（守护进程的会话 handler）同生共死：handler 被 kill 时（例如点「执行」重启），
+     * 沙箱里的命令也一起结束，不留占着 DSH 管道的孤儿。 */
+    (void)prctl(PR_SET_PDEATHSIG, SIGKILL);
     execvp(cmd[0], cmd);
     fprintf(stderr, "dshsb-exec: exec %s: %s\n", cmd[0], strerror(errno));
     return 111;

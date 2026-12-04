@@ -5,12 +5,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
+#include <sys/prctl.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <fcntl.h>
 #include <unistd.h>
 
 int main(int argc, char **argv) {
+    /* 父进程（dsh-bwrap-root）被 SIGKILL 时跟着退出：否则会变成孤儿，
+     * 既占着 socket 又占着 DSH 的 stdout/stderr 管道，会话永远结束不了。 */
+    (void)prctl(PR_SET_PDEATHSIG, SIGKILL);
+    if (getppid() == 1) return 111;
     const char *sock = argc > 1 ? argv[1] : getenv("DSH_SB_SOCK");
     const char *hdr = getenv("DSH_SB_HEADER");
     if (!sock || !hdr) { fprintf(stderr, "dshsb-client: 缺少 socket 路径或 DSH_SB_HEADER\n"); return 111; }

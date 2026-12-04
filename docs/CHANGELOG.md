@@ -1,5 +1,9 @@
 # 变更记录
 
+## 1.3.1 — 2026-12-04
+
+- 修「命令一直超时、点执行也清不掉」：runner 被上层 kill 后 dshsb-client 会变成孤儿，仍持有 socket 与 DSH 的 stdout/stderr 管道，会话永远结束不了。现在 client 设 PR_SET_PDEATHSIG（父死即死），dshsb-exec 也加了同样的保护；action.sh 的「执行」按进程组清理残留。
+
 ## 1.3.0 — 2026-11-25
 
 - 错误码更明确：`cmd` 超长返回 400 `cmd_too_long`（带 `max`），`cwd` 超长返回 `bad_cwd`。
